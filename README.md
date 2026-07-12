@@ -78,4 +78,4 @@ new version of a circular is loaded.
 
 ## Team
 
-[Your Name] — [Organization]
+MAGI VAISHNAVI S — EASWARI ENGINEERING COLLEGE
