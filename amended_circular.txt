@@ -1,0 +1,15 @@
+SEBI/HO/MIRSD/CIR/P/2026/58
+
+Subject: Amendment to Cybersecurity and Incident Reporting Requirements for Registered Intermediaries
+
+1. This circular amends SEBI/HO/MIRSD/CIR/P/2026/45 dated earlier this year.
+
+2. All intermediaries shall report any cybersecurity incident to the Board within 4 hours of detection (revised from 6 hours), using the format prescribed in Annexure A.
+
+3. Intermediaries with an annual turnover exceeding Rs. 25 crore (revised from Rs. 50 crore) shall conduct a comprehensive cybersecurity audit by a CERT-In empanelled auditor on an annual basis, and submit the audit report to the Board within 30 days of completion.
+
+4. All intermediaries shall implement multi-factor authentication for all client-facing digital platforms. This requirement is now effective immediately (the earlier 90-day transition period is withdrawn).
+
+5. Intermediaries shall additionally conduct a quarterly cybersecurity awareness training for all employees, and maintain attendance records as evidence.
+
+6. This circular shall come into force with immediate effect.
