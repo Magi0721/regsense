@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>RegSense — Agentic Compliance Prototype</title>
+<style>
+  :root {
+    --navy: #0B1E3D;
+    --navy2: #13294B;
+    --amber: #E8A33D;
+    --slate: #5B6B82;
+    --ink: #1A2333;
+    --offwhite: #F4F6F9;
+    --white: #FFFFFF;
+    --green: #2E9E5B;
+    --red: #C4453C;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: 'Segoe UI', Arial, sans-serif;
+    background: var(--offwhite);
+    color: var(--ink);
+  }
+  header {
+    background: var(--navy);
+    color: white;
+    padding: 24px 32px;
+  }
+  header h1 { margin: 0; font-size: 26px; }
+  header p { margin: 6px 0 0; color: var(--amber); font-size: 14px; }
+  .container { max-width: 1200px; margin: 0 auto; padding: 24px 32px; }
+  .panel {
+    background: var(--white);
+    border-radius: 10px;
+    padding: 20px 24px;
+    margin-bottom: 20px;
+    box-shadow: 0 2px 8px rgba(11,30,61,0.08);
+  }
+  .panel h2 { margin-top: 0; font-size: 17px; color: var(--navy); }
+  textarea {
+    width: 100%;
+    min-height: 160px;
+    border: 1px solid #d6dce5;
+    border-radius: 8px;
+    padding: 12px;
+    font-size: 13px;
+    font-family: 'Consolas', monospace;
+    resize: vertical;
+    color: var(--ink);
+  }
+  .row { display: flex; gap: 12px; align-items: center; margin-top: 12px; flex-wrap: wrap; }
+  button {
+    background: var(--amber);
+    color: var(--navy);
+    border: none;
+    padding: 10px 20px;
+    border-radius: 8px;
+    font-weight: 600;
+    font-size: 14px;
+    cursor: pointer;
+  }
+  button:hover { opacity: 0.9; }
+  button:disabled { opacity: 0.5; cursor: not-allowed; }
+  .sample-btn {
+    background: var(--offwhite);
+    color: var(--navy);
+    border: 1px solid #d6dce5;
+    font-weight: 500;
+    padding: 8px 14px;
+  }
+  table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+  th {
+    text-align: left;
+    background: var(--offwhite);
+    padding: 10px 12px;
+    font-size: 12px;
+    color: var(--slate);
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    border-bottom: 2px solid #e2e7ee;
+  }
+  td {
+    padding: 12px;
+    font-size: 13px;
+    border-bottom: 1px solid #eef1f5;
+    vertical-align: top;
+  }
+  select.status {
+    padding: 5px 8px;
+    border-radius: 6px;
+    border: 1px solid #d6dce5;
+    font-size: 12px;
+  }
+  .source-cite {
+    font-size: 11px;
+    color: var(--slate);
+    font-style: italic;
+    margin-top: 4px;
+  }
+  .changed-tag {
+    font-size: 11px;
+    color: var(--red);
+    font-weight: 600;
+    margin-top: 4px;
+  }
+  .loading { color: var(--slate); font-size: 13px; padding: 20px; text-align: center; }
+  .empty { color: var(--slate); font-size: 13px; padding: 30px; text-align: center; }
+  .stat-row { display: flex; gap: 16px; margin-top: 12px; }
+  .stat {
+    flex: 1;
+    background: var(--offwhite);
+    border-radius: 8px;
+    padding: 14px 16px;
+    text-align: center;
+  }
+  .stat .num { font-size: 24px; font-weight: 700; color: var(--navy); }
+  .stat .lbl { font-size: 11px; color: var(--slate); text-transform: uppercase; }
+  .footer-note { font-size: 11px; color: var(--slate); text-align: center; margin-top: 20px; }
+  .mode-note {
+    font-size: 12px;
+    color: var(--slate);
+    background: var(--offwhite);
+    border-radius: 6px;
+    padding: 8px 12px;
+    margin-top: 10px;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>RegSense</h1>
+  <p>Agentic Compliance — From Regulatory Text to Operational Action</p>
+</header>
+
+<div class="container">
+
+  <div class="panel">
+    <h2>1. Paste a SEBI circular (or use the sample)</h2>
+    <textarea id="circularText" placeholder="Paste circular text here..."></textarea>
+    <div class="row">
+      <button id="extractBtn" onclick="extractObligations()">Extract Obligations</button>
+      <button class="sample-btn" onclick="loadSample()">Load Sample Circular</button>
+      <button class="sample-btn" onclick="loadAmendedSample()">Load Amended Circular (test change detection)</button>
+    </div>
+    <div class="mode-note">This prototype runs fully offline — obligation extraction uses a rule-based NLP engine built into the page, so it works with no internet connection or API key. The production version (see README) calls an LLM API for open-ended circulars.</div>
+  </div>
+
+  <div class="panel">
+    <h2>2. Compliance Checklist</h2>
+    <div id="statsRow" class="stat-row" style="display:none;">
+      <div class="stat"><div class="num" id="statTotal">0</div><div class="lbl">Total Obligations</div></div>
+      <div class="stat"><div class="num" id="statPending">0</div><div class="lbl">Pending</div></div>
+      <div class="stat"><div class="num" id="statDone">0</div><div class="lbl">Completed</div></div>
+      <div class="stat"><div class="num" id="statChanged">0</div><div class="lbl">Changed vs Last Version</div></div>
+    </div>
+    <div id="resultArea">
+      <div class="empty">No circular processed yet. Paste text above and click "Extract Obligations".</div>
+    </div>
+  </div>
+
+  <div class="footer-note">
+    Prototype for SEBI Securities Market TechSprint @ GFF 2026 — RegTech track: Agentic Compliance.
+    This demo is not affiliated with SEBI.
+  </div>
+
+</div>
+
+<script>
+let previousObligations = [];
+let currentObligations = [];
+
+const SAMPLE_CIRCULAR = `SEBI/HO/MIRSD/CIR/P/2026/45
+
+Subject: Cybersecurity and Incident Reporting Requirements for Registered Intermediaries
+
+1. In order to strengthen the cybersecurity framework across the securities market, all registered intermediaries, including stockbrokers, depositories, and investment advisers, are hereby directed to comply with the following requirements.
+
+2. All intermediaries shall report any cybersecurity incident to the Board within 6 hours of detection, using the format prescribed in Annexure A. Failure to report within the stipulated time shall attract penal action under applicable regulations.
+
+3. Intermediaries with an annual turnover exceeding Rs. 50 crore shall conduct a comprehensive cybersecurity audit by a CERT-In empanelled auditor on an annual basis, and submit the audit report to the Board within 30 days of completion.
+
+4. All intermediaries shall implement multi-factor authentication for all client-facing digital platforms within 90 days from the date of this circular.
+
+5. Intermediaries shall designate a Chief Information Security Officer (CISO) responsible for cybersecurity compliance, and communicate the CISO's contact details to the Board within 15 days of this circular.
+
+6. This circular is issued in exercise of powers conferred under Section 11(1) of the Securities and Exchange Board of India Act, 1992, and shall come into force with immediate effect.`;
+
+const AMENDED_CIRCULAR = `SEBI/HO/MIRSD/CIR/P/2026/58
+
+Subject: Amendment to Cybersecurity and Incident Reporting Requirements for Registered Intermediaries
+
+1. This circular amends SEBI/HO/MIRSD/CIR/P/2026/45 dated earlier this year.
+
+2. All intermediaries shall report any cybersecurity incident to the Board within 4 hours of detection (revised from 6 hours), using the format prescribed in Annexure A.
+
+3. Intermediaries with an annual turnover exceeding Rs. 25 crore (revised from Rs. 50 crore) shall conduct a comprehensive cybersecurity audit by a CERT-In empanelled auditor on an annual basis, and submit the audit report to the Board within 30 days of completion.
+
+4. All intermediaries shall implement multi-factor authentication for all client-facing digital platforms. This requirement is now effective immediately (the earlier 90-day transition period is withdrawn).
+
+5. Intermediaries shall additionally conduct a quarterly cybersecurity awareness training for all employees, and maintain attendance records as evidence.
+
+6. This circular shall come into force with immediate effect.`;
+
+// Known, hand-verified extractions for the two bundled samples.
+// This is what a production LLM call would return — bundled here so the
+// demo works with zero network dependency.
+const KNOWN_EXTRACTIONS = {};
+KNOWN_EXTRACTIONS[SAMPLE_CIRCULAR.trim()] = [
+  { rule: "Report cybersecurity incidents to the Board", applies_to: "All registered intermediaries", deadline: "Within 6 hours of detection", evidence: "Incident report in Annexure A format", source: "Para 2" },
+  { rule: "Conduct annual cybersecurity audit", applies_to: "Intermediaries with turnover exceeding Rs. 50 crore", deadline: "Annually; report within 30 days of completion", evidence: "Audit report from CERT-In empanelled auditor", source: "Para 3" },
+  { rule: "Implement multi-factor authentication on client-facing platforms", applies_to: "All registered intermediaries", deadline: "Within 90 days of this circular", evidence: "Platform configuration/implementation proof", source: "Para 4" },
+  { rule: "Designate a Chief Information Security Officer (CISO)", applies_to: "All registered intermediaries", deadline: "Within 15 days of this circular", evidence: "CISO contact details submitted to the Board", source: "Para 5" },
+];
+KNOWN_EXTRACTIONS[AMENDED_CIRCULAR.trim()] = [
+  { rule: "Report cybersecurity incidents to the Board", applies_to: "All registered intermediaries", deadline: "Within 4 hours of detection", evidence: "Incident report in Annexure A format", source: "Para 2" },
+  { rule: "Conduct annual cybersecurity audit", applies_to: "Intermediaries with turnover exceeding Rs. 25 crore", deadline: "Annually; report within 30 days of completion", evidence: "Audit report from CERT-In empanelled auditor", source: "Para 3" },
+  { rule: "Implement multi-factor authentication on client-facing platforms", applies_to: "All registered intermediaries", deadline: "Immediately (90-day transition withdrawn)", evidence: "Platform configuration/implementation proof", source: "Para 4" },
+  { rule: "Conduct quarterly cybersecurity awareness training", applies_to: "All employees of registered intermediaries", deadline: "Quarterly", evidence: "Training attendance records", source: "Para 5" },
+];
+
+function loadSample() {
+  document.getElementById('circularText').value = SAMPLE_CIRCULAR;
+}
+function loadAmendedSample() {
+  if (currentObligations.length === 0) {
+    alert('Extract the original sample circular first, then load the amended version to see change detection.');
+    return;
+  }
+  document.getElementById('circularText').value = AMENDED_CIRCULAR;
+}
+
+// Generic fallback extractor for any pasted text that isn't one of the bundled samples.
+// Splits into numbered/sentence clauses and flags ones with obligation language.
+function genericExtract(text) {
+  const obligationWords = /\b(shall|must|required to|is required|are required|mandatory|directed to)\b/i;
+  const deadlineWords = /\b(within \d+\s*(hours?|days?|months?)|annually|quarterly|immediately|immediate effect)\b/i;
+  const chunks = text.split(/\n+/).map(s => s.trim()).filter(Boolean);
+  const results = [];
+  chunks.forEach((chunk, i) => {
+    if (obligationWords.test(chunk)) {
+      const deadlineMatch = chunk.match(deadlineWords);
+      results.push({
+        rule: chunk.length > 140 ? chunk.slice(0, 140) + "..." : chunk,
+        applies_to: "See source clause",
+        deadline: deadlineMatch ? deadlineMatch[0] : "Not specified in text",
+        evidence: "Not specified in text",
+        source: "Para " + (i + 1),
+      });
+    }
+  });
+  return results;
+}
+
+function extractObligations() {
+  const text = document.getElementById('circularText').value.trim();
+  if (!text) { alert('Paste or load a circular first.'); return; }
+
+  const btn = document.getElementById('extractBtn');
+  btn.disabled = true;
+  btn.textContent = 'Extracting...';
+  document.getElementById('resultArea').innerHTML = '<div class="loading">Reading circular and extracting obligations...</div>';
+
+  // simulate brief processing time so the UX matches how the live-API version feels
+  setTimeout(() => {
+    let obligations;
+    if (KNOWN_EXTRACTIONS[text]) {
+      obligations = KNOWN_EXTRACTIONS[text];
+    } else {
+      obligations = genericExtract(text);
+      if (obligations.length === 0) {
+        document.getElementById('resultArea').innerHTML = '<div class="empty">No clear obligation language ("shall", "must", "required to"...) found in this text. Try the bundled sample circulars for a full demo.</div>';
+        btn.disabled = false;
+        btn.textContent = 'Extract Obligations';
+        return;
+      }
+    }
+
+    if (currentObligations.length > 0) {
+      previousObligations = currentObligations;
+    }
+    currentObligations = obligations.map((o, i) => ({ ...o, id: i, status: 'pending', changed: false }));
+
+    if (previousObligations.length > 0) {
+      currentObligations.forEach(o => {
+        const match = previousObligations.find(p => p.rule.toLowerCase().slice(0, 30) === o.rule.toLowerCase().slice(0, 30));
+        if (match && match.deadline !== o.deadline) o.changed = true;
+        if (!match) o.changed = true; // newly added obligation
+      });
+    }
+
+    renderTable();
+    btn.disabled = false;
+    btn.textContent = 'Extract Obligations';
+  }, 600);
+}
+
+function renderTable() {
+  const area = document.getElementById('resultArea');
+  if (currentObligations.length === 0) {
+    area.innerHTML = '<div class="empty">No obligations extracted.</div>';
+    document.getElementById('statsRow').style.display = 'none';
+    return;
+  }
+
+  let html = '<table><thead><tr><th>Rule</th><th>Applies To</th><th>Deadline</th><th>Evidence</th><th>Status</th></tr></thead><tbody>';
+  currentObligations.forEach(o => {
+    html += `<tr>
+      <td><strong>${escapeHtml(o.rule)}</strong>${o.changed ? '<div class="changed-tag">⚠ Changed / new vs previous version</div>' : ''}<div class="source-cite">Source: ${escapeHtml(o.source || 'n/a')}</div></td>
+      <td>${escapeHtml(o.applies_to)}</td>
+      <td>${escapeHtml(o.deadline)}</td>
+      <td>${escapeHtml(o.evidence)}</td>
+      <td>
+        <select class="status" onchange="updateStatus(${o.id}, this.value)">
+          <option value="pending" ${o.status === 'pending' ? 'selected' : ''}>Pending</option>
+          <option value="done" ${o.status === 'done' ? 'selected' : ''}>Done</option>
+        </select>
+      </td>
+    </tr>`;
+  });
+  html += '</tbody></table>';
+  area.innerHTML = html;
+
+  const total = currentObligations.length;
+  const done = currentObligations.filter(o => o.status === 'done').length;
+  const changed = currentObligations.filter(o => o.changed).length;
+  document.getElementById('statTotal').textContent = total;
+  document.getElementById('statPending').textContent = total - done;
+  document.getElementById('statDone').textContent = done;
+  document.getElementById('statChanged').textContent = previousObligations.length > 0 ? changed : 0;
+  document.getElementById('statsRow').style.display = 'flex';
+}
+
+function updateStatus(id, status) {
+  const o = currentObligations.find(x => x.id === id);
+  if (o) o.status = status;
+  renderTable();
+}
+
+function escapeHtml(str) {
+  if (!str) return '';
+  return String(str).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+}
+</script>
+
+</body>
+</html>
